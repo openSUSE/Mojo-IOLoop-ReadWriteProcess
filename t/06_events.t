@@ -63,7 +63,8 @@ subtest SIG_CHLD => sub {
   ok defined($p2->exit_status), 'SIG_CHLD fired';
 
   is(Mojo::IOLoop::ReadWriteProcess::Session->singleton->all_orphans->size, 0);
-  is(Mojo::IOLoop::ReadWriteProcess::Session->singleton->all->size,         1);
+  is(Mojo::IOLoop::ReadWriteProcess::Session->singleton->all->size,
+    0, 'stopped process is unregistered');
 };
 
 subtest collect_status => sub {

@@ -74,9 +74,9 @@ sub _collect {
 
 sub collect {
   my ($self, $pid, $status, $errno) = @_;
-  if ($singleton->resolve($pid)) {
+  if (my $process = $singleton->resolve($pid)) {
     $singleton->_collect($pid => $status => $errno);
-    $singleton->emit(collected => $singleton->resolve($pid));
+    $singleton->emit(collected => $process);
   }
   else {
     $singleton->orphans->{$pid}
@@ -101,8 +101,13 @@ sub add_collected_info {
 # Use as $pid => Mojo::IOLoop::ReadWriteProcess
 sub register {
   my ($process, $pid) = (pop, pop);
-  $singleton->process_table()->{$pid} = \$process;
+  my $entry = $singleton->process_table()->{$pid} = \$process;
   weaken($process);
+  $process->once(
+    stop => sub {
+      my $current = $singleton->process_table()->{$pid};
+      $singleton->unregister($pid) if $current && $current == $entry;
+    });
   $singleton->emit(register => $process);
 }
 
@@ -283,6 +288,8 @@ Emitted when we receive SIG_CHLD.
     });
 
 Emitted when child process is collected and it's return status is available.
+The process is already unregistered from the session at this point, so
+C<resolve> and C<contains> no longer find it.
 
 =head2 protect
 
@@ -491,9 +498,15 @@ Returns the L<Mojo::IOLoop::ReadWriteProcess> process identified by its pid if b
 =head2 register()
 
     use Mojo::IOLoop::ReadWriteProcess::Session qw(session);
-    my $process = session->register('pid' => Mojo::IOLoop::ReadWriteProcess->new);
+    use Mojo::IOLoop::ReadWriteProcess qw(process);
 
-Register the L<Mojo::IOLoop::ReadWriteProcess> process to the session.
+    my $process = process(sub { });
+    $process->start;
+    session->register($process->pid => $process);
+
+Register the L<Mojo::IOLoop::ReadWriteProcess> process to the session under the
+given pid. The caller keeps the only strong reference, the session holds a
+weak one, and the process is unregistered automatically when it emits C<stop>.
 
 =head2 unregister()
 
