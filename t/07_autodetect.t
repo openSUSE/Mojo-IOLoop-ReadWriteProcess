@@ -48,11 +48,11 @@ subtest autodetect => sub {
 
   $p->stop;
   is $status,                       1, 'Status fired once';
-  is $session->all_processes->size, 3, 'detection works' or die diag explain $p;
-  ok $session->contains($orphan->pid), 'Orphan collected'
+  is $session->all_processes->size, 0, 'collected processes are unregistered';
+  ok !$session->contains($orphan->pid), 'collected process is not contained'
     or die diag explain $p->session->all;
-  ok $session->contains($orphan2->pid), 'Orphan collected';
-  ok !$session->contains(99999999),     'Session contain works as expected';
+  ok !$session->contains($orphan2->pid), 'collected process is not contained';
+  ok !$session->contains(99999999),      'Session contain works as expected';
 
   is $fired,   3, 'New subprocess event fired';
   is $orphans, 0, 'New subprocess event fired';
@@ -106,7 +106,9 @@ subtest autodetect_fork => sub {
   is $status,                6,  'Status fired 6 times';
   is $fired,                 1,  'Status fired 1 times';
 
-  is $session->all->size, 7, 'detection works' or die diag explain $master_p;
+  is $session->all_processes->size, 0, 'master process is unregistered';
+  is $session->all->size, 6, 'all forked children are orphans'
+    or die diag explain $master_p;
 
   $session->all_orphans->each(
     sub { is $_->exit_status, 110, 'Correct status from process ' . $_->pid });
@@ -354,9 +356,10 @@ subtest manager => sub {
   is $session->all_orphans->size, 0, 'isolation works'
     or die diag explain $master_p;
 
-  is $session->all->size, 1, 'isolation works' or die diag explain $master_p;
-  is $master_p->return_status, 6,
-    'detection works, 6 processes in total finished or died'
+  is $session->all->size, 0, 'stopped process is unregistered'
+    or die diag explain $master_p;
+  is $master_p->return_status, 5,
+    'child session keeps only the five collected orphans'
     or die diag explain $master_p;
   $session->disable_subreaper;
 
