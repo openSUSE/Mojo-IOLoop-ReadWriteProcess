@@ -42,6 +42,7 @@ my %args = (
     test_requires => {
         'Test::Exception' => '0',
         'Test::More' => '0',
+        'Test::Output' => '0',
         'Test::Pod' => '0',
     },
 
