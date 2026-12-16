@@ -13,6 +13,8 @@
 nytprof.out
 nytprof/
 
+trace.out
+
 cover_db/
 
 *.bak

@@ -14,6 +14,12 @@ use Mojo::IOLoop;
 
 use Mojo::IOLoop::ReadWriteProcess::Session qw(session);
 
+sub open_fds {
+  opendir my $dh, "/proc/$$/fd" or return;
+  my @fds = grep { /\A\d+\z/ } readdir $dh;
+  return scalar @fds;
+}
+
 subtest register => sub {
   my $s = session;
   my $p = process(sub { });
@@ -132,6 +138,53 @@ subtest 'reference cycle leak' => sub {
   session->orphans->{54321} = MyTestProcess->new();
   session->clean();
   is session->all_processes->size, 0, 'clean cleared everything';
+};
+
+subtest 'unregister on stop' => sub {
+  session->clean;
+
+  my $p = process(sub { sleep 60 });
+  $p->start;
+  my $pid = $p->pid;
+  is session->resolve($pid), $p, 'running process is registered';
+
+  $p->stop;
+  is session->resolve($pid),       undef, 'stopped process is unregistered';
+  is session->all_processes->size, 0,     'session has no processes left';
+};
+
+subtest 'stale stop event keeps newer registration of a reused pid' => sub {
+  session->clean;
+
+  my $old = process(sub { });
+  my $new = process(sub { });
+  session->register(4321 => $old);
+  session->register(4321 => $new);
+
+  $old->emit('stop');
+  is session->resolve(4321), $new, 'newer registration is kept';
+};
+
+subtest 'stop event handler does not leak process or file descriptors' => sub {
+  plan skip_all => 'requires /proc' unless -d "/proc/$$/fd";
+  session->clean;
+
+  $MyTestProcess::destroyed = 0;
+  my $fds_before = open_fds();
+  my $pid;
+  {
+    my $p = MyTestProcess->new(code => sub { print "output\n" });
+    $p->on(stop => sub { shift->read_stdout });
+    $p->start;
+    $pid = $p->pid;
+    $p->wait;
+  }
+
+  is session->resolve($pid), undef, 'stopped process is unregistered';
+  is $MyTestProcess::destroyed, 1,
+    'process with stop handler is destroyed after going out of scope';
+  is open_fds(),                   $fds_before, 'no file descriptors leaked';
+  is session->all_processes->size, 0, 'session has no active processes';
 };
 
 done_testing();

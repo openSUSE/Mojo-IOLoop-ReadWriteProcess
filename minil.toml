@@ -1,12 +1,20 @@
 name = "Mojo-IOLoop-ReadWriteProcess"
-badges = ["codecov", "github-actions/linux"]
+badges = ["codecov", "github-actions/ci-tests.yaml"]
 module_maker="ModuleBuild"
 
 [build]
 build_class = "builder::custom"
 
 [Metadata.resources]
-repository = "https://github.com/openSUSE/Mojo-IOLoop-ReadWriteProcess"
+homepage = "https://github.com/openSUSE/Mojo-IOLoop-ReadWriteProcess"
+
+[Metadata.resources.repository]
+type = "git"
+url = "https://github.com/openSUSE/Mojo-IOLoop-ReadWriteProcess.git"
+web = "https://github.com/openSUSE/Mojo-IOLoop-ReadWriteProcess"
+
+[Metadata.resources.bugtracker]
+web = "https://github.com/openSUSE/Mojo-IOLoop-ReadWriteProcess/issues"
 
 [unsupported]
 os = [

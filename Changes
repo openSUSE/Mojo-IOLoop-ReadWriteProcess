@@ -2,6 +2,15 @@
 Revision history for Perl extension Mojo-IOLoop-ReadWriteProcess
 
 {{$NEXT}}
+ -  Declare the missing Test::Output test requirement
+ -  Unregister processes from the session when they stop
+ -  Fix reference cycle leaking process objects and their pipes
+ -  Fix select EINTR race condition and sporadic read timeouts
+ -  Fix shared memory attachment leaks and a semaphore creation race
+ -  Stabilize and speed up the test suite
+ -  Add GNUmakefile for local development
+
+1.1.0 2025-04-02
  -  README: Update POD using minilla
  -  Try to prevent warnings about Formatter
  -  Update Build.PL and META.json with minilla 3.1.25

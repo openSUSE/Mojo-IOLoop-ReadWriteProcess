@@ -67,6 +67,7 @@
          "requires" : {
             "Test::Exception" : "0",
             "Test::More" : "0",
+            "Test::Output" : "0",
             "Test::Pod" : "0"
          }
       }
@@ -83,7 +84,7 @@
          "web" : "https://github.com/openSUSE/Mojo-IOLoop-ReadWriteProcess"
       }
    },
-   "version" : "1.1.0",
+   "version" : "1.1.1",
    "x_contributors" : [
       "Adam Williamson <awilliam@redhat.com>",
       "Clemens Famulla-Conrad <cfamullaconrad@suse.de>",
